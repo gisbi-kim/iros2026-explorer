@@ -30,6 +30,13 @@ for name, hints in _RAW_HINTS:
 country_hints_json = json.dumps(_HINTS_FOR_JS, ensure_ascii=False, separators=(",", ":"))
 
 data = json.loads(JSON_PATH.read_text(encoding="utf-8"))
+ARXIV_PATH = ROOT / "classification" / "arxiv_links.json"
+arxiv_links = json.loads(ARXIV_PATH.read_text(encoding="utf-8"))["matches"] if ARXIV_PATH.exists() else {}
+data = {**data, "papers": [
+    {**p, "arxiv_url": arxiv_links[p["id"]]["url"]}
+    if p["id"] in arxiv_links and arxiv_links[p["id"]]["program_title"] == p["title"]
+    else dict(p) for p in data["papers"]
+]}
 papers_json = json.dumps(data["papers"], ensure_ascii=False, separators=(",", ":"))
 
 # Authoritative LLM-built affiliation -> country lookup table (preferred).
@@ -249,6 +256,9 @@ HTML = r"""<!doctype html>
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .paper .abstract .similar-item .sim-tags { font-size: 11px; color: var(--muted); }
   .paper .expand-hint { font-size: 11px; color: var(--muted-2); margin-left: 6px; }
+  .paper .details-toggle { font: inherit; font-size: 11px; color: var(--muted-2); background: var(--bg-alt); border: 1px solid var(--border-soft); border-radius: 6px; padding: 3px 7px; margin-left: 8px; cursor: pointer; vertical-align: middle; }
+  .paper .details-toggle:hover { color: var(--accent); border-color: var(--accent); }
+  .paper .title a:focus-visible, .details-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .paper.open .expand-hint::after { content: "▾"; }
   .paper:not(.open) .expand-hint::after { content: "▸"; }
   .sidebar h4:first-child { margin-top: 0; }
@@ -1790,6 +1800,12 @@ let PAGE = 500;
 let page = 0;
 let filtered = PAPERS;
 function escapeHTML(s){ return s.replace(/[&<>"']/g, ch => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[ch])); }
+function paperTitleHTML(p, terms=[]) {
+  const title = hl(p.title, terms);
+  return /^https:\/\/arxiv\.org\/abs\/\d{4}\.\d{4,5}$/.test(p.arxiv_url || "")
+    ? `<a class="arxiv-title" href="${escapeHTML(p.arxiv_url)}" target="_blank" rel="noopener noreferrer" title="Open paper on arXiv">${title}</a>`
+    : title;
+}
 
 let activeLabTier = "S";
 let selectedLabPI = "";
@@ -1902,9 +1918,9 @@ function selectLabPI(name, shouldScroll=true, syncPaperSearch=true) {
       <div class="lab-panel"><h4>Coauthor network · top 8</h4>${coauthorNetworkSVG(p)}</div>
       <div class="lab-panel"><h4>Keyword distribution</h4><div class="kw-bars">${p.kw.slice(0,10).map(([k,n])=>`<div class="kw-bar-row"><span>${escapeHTML(k)}</span><span class="track"><span class="fill" style="display:block;width:${n/maxKw*100}%"></span></span><b>${n}</b></div>`).join("")}</div></div>
     </div>
-    <div class="lab-papers"><h4 style="margin:4px 0 0">All ${p.papers.length} indexed papers · representative picks marked</h4>${p.papers.map(x=>`<div class="lab-paper${reps.has(x.code)?" rep":""}" data-labpaper="${escapeHTML(x.code)}"><div class="meta">${reps.has(x.code)?"REPRESENTATIVE · ":""}${escapeHTML(x.day)} ${escapeHTML(x.time)} · ${escapeHTML(x.sessionType)} · ${escapeHTML(x.code)}</div><div class="t">${escapeHTML(x.title)}</div></div>`).join("")}</div>`;
+    <div class="lab-papers"><h4 style="margin:4px 0 0">All ${p.papers.length} indexed papers · representative picks marked</h4>${p.papers.map(x=>`<div class="lab-paper${reps.has(x.code)?" rep":""}" data-labpaper="${escapeHTML(x.code)}"><div class="meta">${reps.has(x.code)?"REPRESENTATIVE · ":""}${escapeHTML(x.day)} ${escapeHTML(x.time)} · ${escapeHTML(x.sessionType)} · ${escapeHTML(x.code)}</div><div class="t">${paperTitleHTML(x)}</div></div>`).join("")}</div>`;
   document.getElementById("labToSearch").addEventListener("click",()=>syncLabPaperSearch(p,true));
-  detail.querySelectorAll("[data-labpaper]").forEach(el=>el.addEventListener("click",()=>jumpToPaper(el.dataset.labpaper)));
+  detail.querySelectorAll("[data-labpaper]").forEach(el=>el.addEventListener("click",event=>{if (!event.target.closest("a")) jumpToPaper(el.dataset.labpaper);}));
   renderLabCards();
   if (syncPaperSearch) syncLabPaperSearch(p,false);
   if (shouldScroll) detail.scrollIntoView({behavior:"smooth",block:"start"});
@@ -2034,7 +2050,7 @@ function render() {
         ${tags}
         ${kwChips}
       </div>
-      <div class="title">${hl(p.title, terms)}<span class="expand-hint"></span></div>
+      <div class="title">${paperTitleHTML(p, terms)}<button type="button" class="details-toggle" aria-expanded="false" aria-label="Toggle details for ${escapeHTML(p.title)}">Details<span class="expand-hint"></span></button></div>
       <div class="authors">${authorList}</div>
       <div class="abstract">${kwHTML}${abText}${simHTML}</div>
     </div>`);
@@ -2043,7 +2059,11 @@ function render() {
   // wire up click-to-expand on titles
   wrap.querySelectorAll(".paper").forEach(card => {
     const titleEl = card.querySelector(".title");
-    titleEl.addEventListener("click", () => card.classList.toggle("open"));
+    titleEl.addEventListener("click", (event) => {
+      if (event.target.closest("a")) return;
+      const isOpen = card.classList.toggle("open");
+      card.querySelector(".details-toggle").setAttribute("aria-expanded", String(isOpen));
+    });
   });
   // topic chip click → toggle topic filter (set/unset based on matched state)
   wrap.querySelectorAll(".paper .chip.tag[data-topic]").forEach(el => {

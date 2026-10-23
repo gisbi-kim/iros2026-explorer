@@ -1,0 +1,37 @@
+{
+  "IROS26-5056": {
+    "program_title": "Time-Optimized Safe Navigation in Unstructured Environments through Learning-Based Depth Estimation",
+    "arxiv_title": "Time-Optimized Safe Navigation in Unstructured Environments through Learning Based Depth Completion",
+    "url": "https://arxiv.org/abs/2506.14975",
+    "title_similarity": 0.943182,
+    "review_note": "Same distinctive navigation title and author group; Depth Estimation / Depth Completion title revision."
+  },
+  "IROS26-662": {
+    "program_title": "A2RL V_max: The A2RL Autonomous Racing Dataset for Long-Range, High-Speed Perception and Multi-Vehicle Interaction",
+    "arxiv_title": "A2RL V\\textsubscript{max}: The A2RL autonomous racing dataset for long-range, high-speed perception and multi-vehicle interaction",
+    "url": "https://arxiv.org/abs/2607.17813",
+    "title_similarity": 0.935961,
+    "review_note": "LaTeX textsubscript formatting for V_max; matching dataset name and author group."
+  },
+  "IROS26-1170": {
+    "program_title": "TempoFit: Plug-And-Play Layer-Wise Temporal KV Memory for Long-Horizon VLA Manipulation",
+    "arxiv_title": "TempoFit: Plug-and-Play Layer-Wise Temporal KV Memory for Long-Horizon Vision-Language-Action Manipulation",
+    "url": "https://arxiv.org/abs/2603.07647",
+    "title_similarity": 0.895706,
+    "review_note": "VLA expanded to Vision-Language-Action; matching TempoFit name and author group."
+  },
+  "IROS26-1246": {
+    "program_title": "ViSA-Enhanced Aerial VLN: A Visual-Spatial Reasoning Framework for Aerial Vision-Language Navigation",
+    "arxiv_title": "ViSA-Enhanced Aerial VLN: A Visual-Spatial Reasoning Enhanced Framework for Aerial Vision-Language Navigation",
+    "url": "https://arxiv.org/abs/2603.08007",
+    "title_similarity": 0.955556,
+    "review_note": "One additional Enhanced in title; all six author surnames match."
+  },
+  "IROS26-623": {
+    "program_title": "Data-Driven Optimization of Tactile Sensor Configurations for Dexterous Manipulation",
+    "arxiv_title": "Data-Driven Optimization of Tactile Sensor Configurations for Efficient Dexterous Manipulation",
+    "url": "https://arxiv.org/abs/2409.20473",
+    "title_similarity": 0.943396,
+    "review_note": "Additional Efficient in title; all four program author surnames match."
+  }
+}

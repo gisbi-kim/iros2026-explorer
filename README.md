@@ -31,6 +31,32 @@ powershell -ExecutionPolicy Bypass -File scripts/build_analysis.ps1
 
 The generated standalone page is `output/iros2026_explorer.html`.
 
+## arXiv title links
+
+Confirmed arXiv matches are saved in `classification/arxiv_links.json`, with
+the program title, arXiv title and authors, matching evidence, and check date.
+The builder joins this file by paper ID and checks the original title to avoid
+carrying a link onto an unrelated replacement record. Both search results and
+the PI / Lab Radar link matched titles directly to arXiv in a new tab. The
+separate **Details** button preserves access to the existing detail panel.
+Unconfirmed papers retain their ordinary titles.
+
+To refresh the links (Node 18+ and Python 3.10+, no extra packages):
+
+```bash
+node scripts/search_arxiv.mjs
+python scripts/match_arxiv.py
+python scripts/build_html.py
+```
+
+Search runs in batches against the arXiv API with at least three seconds between
+requests and a local resumable checkpoint. A second keyword pass checks papers
+whose exact title was not found. Matching requires title and author evidence;
+unlinked records mean no sufficiently confident match was found, not proof
+that an arXiv version does not exist. Remove the local checkpoint to run a new
+search from scratch. Checkpoints and review queues are working files and are
+not needed by the deployed page.
+
 ## Analysis
 
 - Analysis index: <https://gisbi-kim.github.io/iros2026-explorer/output/analysis/>

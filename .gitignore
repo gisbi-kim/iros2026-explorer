@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
+arxiv-search-checkpoint.json
+arxiv-title-search.json
+arxiv-review.json
+probe.xml
 .DS_Store

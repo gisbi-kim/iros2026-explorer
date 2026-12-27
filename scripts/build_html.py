@@ -710,6 +710,31 @@ HTML = r"""<!doctype html>
   .lab-paper .meta { color:var(--muted); font-size:11px; margin-bottom:4px; }
   .lab-paper .t { font-size:13px; font-weight:600; line-height:1.4; }
   .overlap-high { color:var(--green); } .overlap-medium { color:var(--accent); } .overlap-expand { color:var(--purple); }
+.tldr-box {
+  margin: 8px 0 4px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--accent-soft, rgba(0, 113, 227, 0.06));
+  border: 1px solid var(--line, rgba(0, 0, 0, 0.1));
+  border-left: 3px solid var(--accent, #0071e3);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink, inherit);
+}
+.tldr-box .tldr-ko { display: block; word-break: keep-all; }
+.tldr-box .tldr-en { display: block; margin-top: 3px; font-size: 12px; color: var(--muted, inherit); opacity: 0.9; }
+.tldr-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: 99px;
+  background: rgba(0, 113, 227, 0.14);
+  color: var(--accent, #0071e3);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  vertical-align: 1px;
+}
 </style>
 </head>
 <body>
@@ -1175,6 +1200,29 @@ function sessionTypeOf(p) {
   return p.session_type || "Session";
 }
 
+let TLDRS = {};
+const _baseSearchText = p => normalizeSearchText(
+  p.code.toLowerCase() + " " +
+  p.title.toLowerCase() + " " +
+  p.authors.map(a => a.name + " " + a.aff).join(" ").toLowerCase() +
+  " " + p.institutions.join(" ").toLowerCase() +
+  " " + p.tags.join(" ").toLowerCase() +
+  " " + p.keywords.join(" ").toLowerCase() +
+  " " + p.abstract.toLowerCase() +
+  " " + (p.session_title || "").toLowerCase() +
+  " " + (p.sessionType || "").toLowerCase() +
+  " " + (p.room || "").toLowerCase()
+);
+function tldrOf(p) { return TLDRS[String(p.id)] || null; }
+fetch("tldrs.json").then(r => r.ok ? r.json() : {}).then(d => {
+  TLDRS = d || {};
+  PAPERS.forEach(p => {
+    const t = tldrOf(p);
+    if (t) p._search = _baseSearchText(p) + " " + normalizeSearchText((t[0] || "") + " " + (t[1] || ""));
+  });
+  render();
+}).catch(() => {});
+
 PAPERS.forEach(p => {
   p.tags = topicsForTitle(p.title);
   p.rawAffs = Array.from(new Set(p.authors.map(a => a.aff)));
@@ -1185,18 +1233,7 @@ PAPERS.forEach(p => {
   p.keywords = p.keywords || [];
   p.abstract = p.abstract || "";
   p.sessionType = sessionTypeOf(p);
-  p._search = normalizeSearchText(
-    p.code.toLowerCase() + " " +
-    p.title.toLowerCase() + " " +
-    p.authors.map(a => a.name + " " + a.aff).join(" ").toLowerCase() +
-    " " + p.institutions.join(" ").toLowerCase() +
-    " " + p.tags.join(" ").toLowerCase() +
-    " " + p.keywords.join(" ").toLowerCase() +
-    " " + p.abstract.toLowerCase() +
-    " " + (p.session_title || "").toLowerCase() +
-    " " + (p.sessionType || "").toLowerCase() +
-    " " + (p.room || "").toLowerCase()
-  );
+  p._search = _baseSearchText(p);
 });
 
 const N = PAPERS.length;
@@ -2036,6 +2073,10 @@ function render() {
     const typeChip = typeCls
       ? `<span class="chip clickable ${typeCls}${fType && p.sessionType === fType ? " matched" : ""}" data-stype="${escapeHTML(p.sessionType)}" title="Filter by format: ${escapeHTML(p.sessionType)}">${escapeHTML(p.sessionType)}</span>`
       : "";
+    const _tldr = tldrOf(p);
+    const tldrHTML = _tldr
+      ? `<div class="tldr-box"><span class="tldr-ko"><span class="tldr-badge">TL;DR</span>${hl(_tldr[0], terms)}</span>${_tldr[1] ? `<span class="tldr-en">${hl(_tldr[1], terms)}</span>` : ""}</div>`
+      : "";
     html.push(`<div class="paper" data-idx="${i}">
       <div class="meta">
         ${dayChip(p.day, fDay && p.day === fDay)}
@@ -2052,6 +2093,7 @@ function render() {
       </div>
       <div class="title">${paperTitleHTML(p, terms)}<button type="button" class="details-toggle" aria-expanded="false" aria-label="Toggle details for ${escapeHTML(p.title)}">Details<span class="expand-hint"></span></button></div>
       <div class="authors">${authorList}</div>
+      ${tldrHTML}
       <div class="abstract">${kwHTML}${abText}${simHTML}</div>
     </div>`);
   }
